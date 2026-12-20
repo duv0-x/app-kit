@@ -4,10 +4,10 @@
 // Only `import type` here: this module must not share runtime code with the client entry, or the
 // bundler would split a common chunk and `sw.js` would carry an `import` (Safari registers it as
 // a classic script). That is why the routes and `fromBase64Url` are copied, not imported.
-import type { PushMessage } from "./dto/PushMessage.js";
-import type { PushSubscriptionInput } from "./dto/PushSubscriptionInput.js";
-import type { PushUnsubscribe } from "./dto/PushUnsubscribe.js";
-import type { VapidPublicKey } from "./dto/VapidPublicKey.js";
+import type { PushMessage } from "./types/PushMessage.js";
+import type { PushSubscriptionInput } from "./types/PushSubscriptionInput.js";
+import type { PushUnsubscribe } from "./types/PushUnsubscribe.js";
+import type { VapidPublicKey } from "./types/VapidPublicKey.js";
 
 declare const self: ServiceWorkerGlobalScope;
 

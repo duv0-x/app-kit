@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { installPushServiceWorker, parsePushMessage, sameOriginUrl } from "./sw";
-import type { PushMessage } from "./dto/PushMessage";
+import type { PushMessage } from "./types/PushMessage.js";
 
 const ORIGIN = "https://app.example";
 const FALLBACK: PushMessage = { title: "app", body: "Toca para abrir.", url: "/inicio", tag: "app" };

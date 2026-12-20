@@ -6,5 +6,17 @@ edition.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[dependencies]
+kit-api = { path = "../kit-api" }
+kit-webpush = { path = "../kit-webpush" }
+worker = { version = "0.9.0", features = ["d1"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ts-rs = "12.0.1"
+
+[dev-dependencies]
+# The claim test runs the real SQL (and the reference migration) on SQLite, as D1 does.
+rusqlite = { version = "0.44", features = ["bundled"] }
+
 [lints]
 workspace = true
