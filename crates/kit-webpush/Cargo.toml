@@ -1,0 +1,10 @@
+[package]
+name = "kit-webpush"
+description = "Web Push encryption (aes128gcm, RFC 8291) and VAPID ES256 JWT (RFC 8292) with RustCrypto, no getrandom on wasm32."
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

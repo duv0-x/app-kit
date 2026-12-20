@@ -1,0 +1,27 @@
+{
+  "name": "@app-kit/api",
+  "version": "0.0.0",
+  "description": "fetch client with typed {error} responses and Cloudflare Access 401/403 handling.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/duv0-x/app-kit.git",
+    "directory": "packages/api"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

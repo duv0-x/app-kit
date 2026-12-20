@@ -1,0 +1,27 @@
+{
+  "name": "@app-kit/push",
+  "version": "0.0.0",
+  "description": "Push service worker and client: device state, enablePush, registerAndSync.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/duv0-x/app-kit.git",
+    "directory": "packages/push"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}
