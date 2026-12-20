@@ -5,5 +5,6 @@
     "outDir": "dist"
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  // The service worker runs in a ServiceWorkerGlobalScope (lib WebWorker, no DOM): tsconfig.sw.json.
+  "exclude": ["src/**/*.test.ts", "src/sw.ts"]
 }
