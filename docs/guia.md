@@ -163,6 +163,101 @@ En Access, la app necesita su política Allow con los mismos emails y una app ap
 
 Los DTOs del kit se exportan con `ts-rs` a `packages/<paquete>/src/types/` cuando corre `cargo test` (`.cargo/config.toml` fija `TS_RS_EXPORT_DIR=packages`) y se commitean; la CI falla si `cargo test` deja cambios ahí. Hoy: `ApiError` (kit-api) y `Me` (kit-access) en `@app-kit/api`, que los re-exporta (`import type { ApiError, Me } from "@app-kit/api"`). Un DTO borrado o renombrado deja su `.ts` huérfano: la CI borra los bindings antes de `cargo test`, así que también lo detecta.
 
+## Cliente de la API: `@app-kit/api`
+
+```ts
+import { apiFetch, apiSend, ApiRequestError } from "@app-kit/api";
+import { useApi } from "@app-kit/api/react"; // solo si la app usa React (peer: react ^19)
+
+const me = await apiFetch<Me>("/api/me");                 // GET, JSON tipado con los bindings de ts-rs
+await apiSend<void>("DELETE", `/api/items/${id}`);        // POST/PUT/PATCH/DELETE con cuerpo JSON
+const { data, error, loading, reload, refresh } = useApi<Item[]>("/api/items");
+```
+
+- Un error del Worker (`{"error": "…"}` con 4xx/5xx) llega como `ApiRequestError` con `status`, `message` (el texto de `error`) y `body` (el JSON entero). Sin red, `status` es `0`.
+- **Access**: sin sesión, Access responde un 302 a su login (otro origen) que `fetch` no puede seguir. El cliente pide con `redirect: "manual"`, y ante ese redirect, o un 401/403 que no trae el `{error}` del Worker, **recarga la página** para que Access pida el login. La promesa queda pendiente mientras recarga, así la pantalla sigue en «cargando» en vez de mostrar un error. Recarga como mucho una vez por minuto (`sessionStorage`, clave `app-kit-access-reload`): si el login sigue fallando, se ve el error. Los 403 propios del Worker (email fuera de la allowlist) son errores normales.
+- `useApi(path)`: `null` no pide nada; `reload()` vuelve a pedir conservando los datos (la pantalla puede mostrarlos bajo el indicador de carga o el error); `refresh()` pide en segundo plano, sin estado de carga.
+
+## Notificaciones push: `@app-kit/push`
+
+El backend es `kit-push` (`GET /api/push/vapid-public-key`, `POST`/`DELETE /api/push/subscriptions`). El paquete tiene dos entradas: `@app-kit/push/sw` para el service worker y `@app-kit/push` para la página. No depende de `@app-kit/api`.
+
+### 1. Registrar el service worker
+
+Un `web/src/sw.ts` de la app:
+
+```ts
+import { installPushServiceWorker } from "@app-kit/push/sw";
+
+installPushServiceWorker({
+  // La notificación sin payload (o que no parsea), y adónde va un toque con una URL de otro origen.
+  fallback: { title: "home", body: "Toca para abrir.", url: "/", tag: "home" },
+  icon: "/icons/icon-192.png",
+  // badge: "/icons/badge-96.png", lang: "es-CO" (por defecto)
+});
+```
+
+Es solo push: no cachea ni intercepta `fetch` (las apps son solo online). Instala `push` (una notificación visible por push, como exigen iOS y Chrome), `notificationclick` (enfoca una ventana de la app y navega, o abre una; solo URLs del mismo origen) y `pushsubscriptionchange` (vuelve a suscribirse y se lo dice al Worker).
+
+En Vite, el SW es **una segunda entrada**, emitida como `/sw.js` sin hash para que su scope sea `/`:
+
+```ts
+// vite.config.ts
+build: {
+  rollupOptions: {
+    input: {
+      main: fileURLToPath(new URL("./index.html", import.meta.url)),
+      sw: fileURLToPath(new URL("./src/sw.ts", import.meta.url)),
+    },
+    output: {
+      entryFileNames: (chunk) => (chunk.name === "sw" ? "sw.js" : "assets/[name]-[hash].js"),
+    },
+  },
+},
+```
+
+`@app-kit/push/sw` no importa nada en runtime, así que `sw.js` sale como un script clásico, sin `import` (Safari lo registra así). No importes en `sw.ts` módulos que también use la página: Rollup sacaría un chunk común y `sw.js` tendría un `import`. Comprueba con `grep -c import dist/sw.js` → `0`.
+
+El SW corre en un `ServiceWorkerGlobalScope`: compílalo con un `tsconfig.sw.json` (`"lib": ["ES2022", "WebWorker"]`, `"types": []`, `"include": ["src/sw.ts"]`) y excluye `src/sw.ts` del `tsconfig.json` de la página (lib DOM).
+
+### 2. Al abrir la app
+
+```ts
+import { apiFetch, apiSend } from "@app-kit/api";
+import { onNavigate, registerAndSync, type PushOptions } from "@app-kit/push";
+
+// Con el cliente de @app-kit/api, las llamadas de push también manejan la sesión de Access.
+export const push: PushOptions = { api: { get: apiFetch, send: apiSend } };
+
+void registerAndSync(push);
+// Toque en una notificación con una ventana que el SW no controla: la URL completa (con su query y hash).
+onNavigate((url) => location.assign(url));
+```
+
+`registerAndSync` registra el SW y re-sincroniza la suscripción: si la llave VAPID rotó, la rehace; si existe, la reenvía (upsert); si se perdió y el dispositivo la tenía activada (Safari no dispara `pushsubscriptionchange`), se suscribe otra vez. **Nunca pide permiso** y sus errores solo van a la consola.
+
+`PushOptions` también acepta `swUrl` (`/sw.js`), `scope` (`/`) y `storageKey` (`app-kit-push-enabled`, en `localStorage`). Sin `api`, usa un `fetch` del mismo origen.
+
+### 3. Activar desde Ajustes
+
+```ts
+import { disablePush, enablePush, pushState, type PushState } from "@app-kit/push";
+
+const state: PushState = await pushState(push); // "unsupported" | "install" | "blocked" | "on" | "off"
+
+button.onclick = () => {
+  // Directo en el handler del toque: enablePush pide el permiso antes de cualquier await (iOS lo exige).
+  enablePush(push).then(setState, showError);
+};
+```
+
+- `install`: iPhone o iPad fuera de la app instalada. iOS (16.4+) solo da push a la PWA en la pantalla de inicio: muestra cómo instalarla.
+- `blocked`: el permiso se negó; solo se cambia en los ajustes del sistema.
+- `enablePush` devuelve `on`, `off` (se cerró el diálogo) o `blocked`. Si el Worker no guarda la suscripción, la deshace y lanza el error: nunca queda un «activadas» que no recibe nada.
+- `disablePush` borra la fila del Worker y la suscripción del navegador.
+
+No llames a `enablePush` después de otro `await` del handler (por ejemplo, tras pedir algo a la API): iOS ya no lo considera parte del toque y rechaza el permiso.
+
 ## Publicar una versión del kit
 
 1. En `master`, con la CI en verde, decide la versión (semver; en `0.x`, un cambio incompatible sube la menor).
@@ -186,4 +281,4 @@ Un tag no se mueve. Si un release salió mal, se publica el siguiente parche. Pa
 
 ### Dependencias entre paquetes del kit
 
-Si un paquete llega a depender de otro (por ejemplo, `@app-kit/push` de `@app-kit/api`), esa dependencia tiene que apuntar al tarball del **mismo** tag, y `release.yml` deberá reescribirla al publicar (hoy no hace falta: ningún paquete depende de otro). Mientras tanto, prefiere `peerDependencies` y deja que la app instale los dos.
+Si un paquete llega a depender de otro (por ejemplo, `@app-kit/push` de `@app-kit/api`), esa dependencia tiene que apuntar al tarball del **mismo** tag, y `release.yml` deberá reescribirla al publicar (hoy no hace falta: ningún paquete depende de otro). Mientras tanto, prefiere `peerDependencies` o inyectar lo que haga falta, y deja que la app instale los dos: `@app-kit/push` recibe el cliente de `@app-kit/api` como opción (`api`) en vez de importarlo.
