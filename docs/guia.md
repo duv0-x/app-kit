@@ -159,9 +159,107 @@ Los certs se guardan 10 minutos por isolate; ante un `kid` desconocido (rotació
 
 En Access, la app necesita su política Allow con los mismos emails y una app aparte con *Bypass* para `/manifest.webmanifest` e `/icons/*` (la PWA los pide sin cookie).
 
+## kit-webpush y kit-push
+
+Web Push sin el crate `web-push` (necesita OpenSSL y no compila a Wasm), con RustCrypto y **sin `getrandom` en wasm32**.
+
+- **`kit-webpush`** es puro: cifrado `aes128gcm` (RFC 8291) y JWT VAPID ES256 (RFC 8292). La aleatoriedad (llave efímera y salt) y la hora entran como argumentos; sus tests incluyen el vector del RFC 8291. `check_endpoint` solo acepta `https` en los servicios de push de los navegadores (FCM, Mozilla, Apple, Windows): el Worker hace POST a la URL que manda el cliente, así que no hay SSRF a otra cosa.
+- **`kit-push`** es el runtime: rutas de suscripción, reclamo en `push_log`, envío, limpieza y reintento. La app solo arma los *jobs*.
+
+### Tablas
+
+`kit_push::MIGRATION` (el archivo `crates/kit-push/migrations/0001_push.sql`) crea `push_subscriptions` (una fila por dispositivo, única por `endpoint`, con el email del usuario y `last_error`) y `push_log (kind, ref, sent_at, PRIMARY KEY (kind, ref))`. La plantilla la copia como `migrations/0001`.
+
+### Configuración del Worker
+
+| Nombre | Tipo | Qué es |
+|---|---|---|
+| `VAPID_PUBLIC_KEY` | var | Llave pública (base64url, P-256 sin comprimir). Debe ser la de la privada: si no, `GET /api/push/vapid-public-key` responde 500 |
+| `VAPID_PRIVATE_KEY` | secret | Escalar P-256 de 32 bytes en base64url (`npx web-push generate-vapid-keys`) |
+| `VAPID_SUBJECT` | var | `mailto:…` o la URL `https://` de la app |
+
+Sin `VAPID_PRIVATE_KEY` o `VAPID_SUBJECT`, la llave pública responde 503 y el cron no envía nada (lo loguea).
+
+### Rutas
+
+Detrás del gate de `kit-access`, con el email de la sesión:
+
+```rust
+use kit_api::finish;
+
+router
+    .get_async("/api/push/vapid-public-key", |_req, ctx| async move {
+        finish(kit_push::routes::vapid_public_key(&ctx.env).await)
+    })
+    .post_async("/api/push/subscriptions", |mut req, ctx| async move {
+        let db = ctx.env.d1("DB")?;
+        finish(kit_push::routes::subscribe(&mut req, &db, &ctx.data.email).await)
+    })
+    .delete_async("/api/push/subscriptions", |mut req, ctx| async move {
+        let db = ctx.env.d1("DB")?;
+        finish(kit_push::routes::unsubscribe(&mut req, &db).await)
+    })
+```
+
+| Ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `GET /api/push/vapid-public-key` | — | `{key}` (`VapidPublicKey`); 503 sin config |
+| `POST /api/push/subscriptions` | `PushSubscription.toJSON()` (`PushSubscriptionInput`) | 204; upsert por `endpoint` (cambia llaves y dueño, limpia `last_error`); 400 si el endpoint no es un servicio de push o las llaves no son válidas |
+| `DELETE /api/push/subscriptions` | `{endpoint}` (`PushUnsubscribe`) | 204, también si no existía |
+
+Son las formas que usa `@app-kit/push`.
+
+### Jobs desde el cron
+
+Un `PushJob` es un push: `kind` y `ref` (la llave en `push_log`), el `PushMessage` (`title`, `body`, `url`, y `tag = "<kind>:<ref>"`, para que un repetido reemplace la notificación en vez de apilarse), la audiencia, `TTL` (12 h por defecto) y `Urgency` (`normal`):
+
+```rust
+use kit_push::{Audience, PushJob, Urgency};
+
+#[event(scheduled)]
+async fn scheduled(_ev: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    if let Err(e) = cron(&env).await {
+        console_error!("cron: {e}");
+    }
+}
+
+async fn cron(env: &Env) -> Result<(), AppError> {
+    let db = env.d1("DB")?;
+    kit_push::prune_log(&db, kit_push::LOG_RETENTION_DAYS).await?;
+    let jobs: Vec<PushJob> = recordatorios_de_hoy(&db) // de la app
+        .await?
+        .into_iter()
+        .map(|r| {
+            PushJob::new("reminder", format!("{}@{}", r.id, r.date), Audience::All,
+                "Recordatorio", r.title, "/")
+                .with_ttl(6 * 60 * 60)
+                .with_urgency(Urgency::High)
+        })
+        .collect();
+    kit_push::send_jobs(env, &db, &jobs).await?;
+    Ok(())
+}
+```
+
+Qué hace `send_jobs` con cada job:
+
+1. Sin jobs, sin suscripciones o sin config VAPID no hace nada (y no reclama: un dispositivo que se suscribe un minuto después todavía recibe lo que la app siga generando).
+2. **Reclama** `(kind, ref)` con `INSERT … ON CONFLICT DO NOTHING RETURNING`: solo el primer cron que llega envía, aunque dos ejecuciones se solapen. Generar el mismo job cada minuto es seguro.
+3. Lo envía a los destinatarios: con `Audience::email(…)`, las suscripciones de ese email, o todas si no tiene ninguna; con `Audience::All`, todas. Cifra cada envío con llave efímera y salt nuevos (`crypto.getRandomValues`).
+4. Por suscripción: 2xx limpia `last_error`; **404/410 la borra** (el navegador la dio de baja); otro error lo guarda en `last_error`.
+5. Si **nadie** lo recibió y hubo fallos o suscripciones borradas, **libera el reclamo**: el siguiente minuto lo reintenta (con las suscripciones que queden). Si al menos un dispositivo lo recibió, queda enviado.
+
+Un job que falla (por ejemplo, D1 al reclamar) se loguea y no detiene a los demás. `send_jobs` devuelve un `JobReport` por cada job que llegó a intentarse (`kind`, `reference`, `claimed`, `delivered`, `failed`, `gone`, `released`); los que fallan solo se loguean, y sin suscripciones o sin config la lista sale vacía. Empareja por `kind` y `reference`, no por posición.
+
+La app decide **cuándo** generar cada job, con ventanas que toleren minutos de cron perdidos (p. ej. `09:00 ≤ ahora < 09:15` local). `kit_push::logged_since(&db, desde)` da los `(kind, ref)` ya reclamados si quiere saltarse trabajo; no hace falta para la idempotencia. `prune_log` borra el log viejo: un `ref` que se repita después de la retención volvería a salir, así que los `ref` llevan la fecha.
+
+### Probar sin Workers
+
+El envío es genérico sobre `PushStore` (dónde viven suscripciones y reclamos) y `PushTransport` (cómo sale el POST): `kit_push::send_all` con un store sobre SQLite y un servicio de push falso corre en `cargo test`. Las sentencias están en `kit_push::sql`; `crates/kit-push/tests/claim.rs` es el ejemplo.
+
 ## Bindings TypeScript (ts-rs)
 
-Los DTOs del kit se exportan con `ts-rs` a `packages/<paquete>/src/types/` cuando corre `cargo test` (`.cargo/config.toml` fija `TS_RS_EXPORT_DIR=packages`) y se commitean; la CI falla si `cargo test` deja cambios ahí. Hoy: `ApiError` (kit-api) y `Me` (kit-access) en `@app-kit/api`, que los re-exporta (`import type { ApiError, Me } from "@app-kit/api"`). Un DTO borrado o renombrado deja su `.ts` huérfano: la CI borra los bindings antes de `cargo test`, así que también lo detecta.
+Los DTOs del kit se exportan con `ts-rs` a `packages/<paquete>/src/types/` cuando corre `cargo test` (`.cargo/config.toml` fija `TS_RS_EXPORT_DIR=packages`) y se commitean; la CI falla si `cargo test` deja cambios ahí. Hoy: `ApiError` (kit-api) y `Me` (kit-access) en `@app-kit/api`, que los re-exporta (`import type { ApiError, Me } from "@app-kit/api"`), y los DTOs de push (kit-push: `VapidPublicKey`, `PushKeys`, `PushSubscriptionInput`, `PushUnsubscribe`, `PushMessage`) en `@app-kit/push`. Los imports entre bindings terminan en `.js` (`TS_RS_IMPORT_EXTENSION=js`), para que los paquetes también compilen con `moduleResolution: nodenext`. Un DTO borrado o renombrado deja su `.ts` huérfano: la CI borra los bindings antes de `cargo test`, así que también lo detecta.
 
 ## Cliente de la API: `@app-kit/api`
 

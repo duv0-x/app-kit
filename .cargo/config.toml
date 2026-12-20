@@ -3,3 +3,6 @@
 # the CI fails if `cargo test` leaves them changed.
 [env]
 TS_RS_EXPORT_DIR = { value = "packages", relative = true }
+# Imports between bindings end in `.js` (`import type { PushKeys } from "./PushKeys.js"`), so the
+# packages also type-check under `moduleResolution: nodenext`, not only `bundler`.
+TS_RS_IMPORT_EXTENSION = "js"

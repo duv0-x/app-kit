@@ -1,9 +1,9 @@
 // Push on this device: service worker, permission and subscription. The Worker (`kit-push`)
 // stores the subscriptions and sends the pushes; this only turns them on and keeps them alive.
 import { isIos, isStandalone } from "./platform.js";
-import type { PushSubscriptionInput } from "./dto/PushSubscriptionInput.js";
-import type { PushUnsubscribe } from "./dto/PushUnsubscribe.js";
-import type { VapidPublicKey } from "./dto/VapidPublicKey.js";
+import type { PushSubscriptionInput } from "./types/PushSubscriptionInput.js";
+import type { PushUnsubscribe } from "./types/PushUnsubscribe.js";
+import type { VapidPublicKey } from "./types/VapidPublicKey.js";
 
 /** `kit-push` routes. The service worker (`sw.ts`) keeps its own copy: it imports nothing at runtime. */
 export const VAPID_KEY_PATH = "/api/push/vapid-public-key";

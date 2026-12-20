@@ -6,5 +6,18 @@ edition.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+sha2 = "0.10"
+hkdf = "0.12"
+# The same type `worker::Url` re-exports: endpoints checked here go straight to `Fetch`.
+url = "2"
+# No default features: they pull `getrandom`, which does not build for wasm32-unknown-unknown.
+# Randomness (ephemeral key, salt) comes in as arguments, from the runtime's `crypto.getRandomValues`.
+p256 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdh", "ecdsa"] }
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
+
 [lints]
 workspace = true
