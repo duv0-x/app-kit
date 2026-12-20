@@ -1,0 +1,10 @@
+[package]
+name = "kit-push"
+description = "Push subscriptions routes, push_log claims, delivery and 404/410 cleanup; apps provide the jobs."
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # release.yml runs the same checks before publishing a tag.
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins stable + wasm32 + rustfmt/clippy.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo test --workspace
+      # getrandom does not build for wasm32-unknown-unknown: no crate may pull it as a normal dependency.
+      # Scan the whole tree instead of `cargo tree -i getrandom`, which errors (and prints nothing) when
+      # getrandom is absent *or* present in two versions; a failing cargo tree fails the step.
+      - name: no getrandom on wasm32
+        run: |
+          tree=$(cargo tree --workspace --target wasm32-unknown-unknown -e normal --prefix none --format '{p}')
+          if printf '%s\n' "$tree" | grep '^getrandom '; then
+            echo "::error::getrandom is a normal dependency on wasm32-unknown-unknown"
+            exit 1
+          fi
+
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

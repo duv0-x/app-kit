@@ -1,0 +1,10 @@
+[package]
+name = "kit-api"
+description = "API building blocks: AppError as JSON {error}, Patch<T>, ids, UTC to America/Bogota clock."
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

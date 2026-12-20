@@ -1,0 +1,55 @@
+name: release
+
+# One tag publishes everything: apps pin crates with `tag = "vX.Y.Z"` and download the npm
+# tarballs attached to the Release of that same tag (docs/guia.md).
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Version from tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag $GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-pre"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: npm ci
+      # Packages stay at 0.0.0 in the repo; the tag is the only source of the version.
+      - run: npm pkg set version="$VERSION" --workspaces
+      - run: npm run build
+      - run: mkdir release && npm pack --workspaces --pack-destination release
+      # Contract: app-kit-<package>-X.Y.Z.tgz, one per package.
+      - name: Check tarballs
+        run: |
+          ls -l release
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name.replace(/^@/, '').replace('/', '-')")
+            test -f "release/$name-$VERSION.tgz" || { echo "::error::missing release/$name-$VERSION.tgz"; exit 1; }
+          done
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          if [[ "$VERSION" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" release/*.tgz \
+            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag $prerelease

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+repository = "https://github.com/duv0-x/app-kit"
+publish = false
+
+# Stack rule: no unwrap()/expect() in library code (a panic in Wasm kills the isolate).
+# CI runs clippy with -D warnings, so these fail the build; clippy.toml allows them in tests.
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
