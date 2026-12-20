@@ -1,0 +1,9 @@
+node_modules/
+web/dist/
+worker/target/
+worker/build/
+.wrangler/
+# Local secrets for `wrangler dev` (VAPID_PRIVATE_KEY): never commit them.
+.dev.vars
+*.tsbuildinfo
+.DS_Store

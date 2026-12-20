@@ -1,0 +1,15 @@
+{
+  // The service worker (src/sw.ts) runs in a ServiceWorkerGlobalScope: lib WebWorker, no DOM.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": []
+  },
+  "include": ["src/sw.ts"]
+}

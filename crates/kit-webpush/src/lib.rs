@@ -148,7 +148,7 @@ pub fn encrypt(
     record.push(0x02);
     let cipher = Aes128Gcm::new_from_slice(&cek).map_err(|_| "aes: key".to_string())?;
     let sealed = cipher
-        .encrypt(Nonce::from_slice(&nonce), record.as_slice())
+        .encrypt(&Nonce::from(nonce), record.as_slice())
         .map_err(|_| "aes: encrypt".to_string())?;
 
     let mut body = Vec::with_capacity(HEADER_LEN + sealed.len());

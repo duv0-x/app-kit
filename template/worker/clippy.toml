@@ -1,0 +1,3 @@
+# unwrap()/expect() are fine in tests (Cargo.toml denies them everywhere else).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

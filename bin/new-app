@@ -1,0 +1,3 @@
+#!/bin/sh
+# app-kit's app generator: new-app <name> --domain <host> --emails <a,b> [options] (docs/guia.md).
+exec node "$(dirname "$0")/../new-app/cli.mjs" "$@"

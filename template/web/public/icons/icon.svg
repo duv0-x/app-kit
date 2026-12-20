@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícono genérico de app-kit: cuatro bloques (tres en ámbar, uno en verde) sobre fondo oscuro, con marco de placa. Reemplázalo por el de la app. -->
+  <rect width="512" height="512" fill="#060405"/>
+  <rect x="72" y="72" width="368" height="368" fill="none" stroke="#f08724" stroke-width="14"/>
+  <g fill="#f08724">
+    <rect x="146" y="146" width="96" height="96"/>
+    <rect x="270" y="146" width="96" height="96"/>
+    <rect x="146" y="270" width="96" height="96"/>
+  </g>
+  <rect x="270" y="270" width="96" height="96" fill="#5ee39b"/>
+</svg>
