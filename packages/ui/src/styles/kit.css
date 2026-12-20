@@ -1,0 +1,230 @@
+/* Capa del kit sobre EVA-UI (docs/design.md §2): ajustes de Evangelion y piezas propias `ak-*`.
+   Origen: web/src/styles/ohmydog.css de ohmydog, sin su dominio.
+   Único lugar donde se corrige EVA-UI: los archivos de src/evangelion/ no se editan.
+   Los temas Salvia y Durazno (themes.css) se cargan después y redefinen los tokens --ak-*. */
+
+/* ---------------------------------------------------------------------------
+   1 · Ajustes de Evangelion
+   ------------------------------------------------------------------------- */
+
+/* Contraste (§7 regla 3): texto sobre relleno rojo en blanco; el rojo como texto, alzado; borde de
+   controles ámbar al 62 %. Son tokens: los temas los redefinen. */
+.eu-shell {
+  --ak-alert-text: #ff4a3d; /* rojo como texto (nunca --eu-alert) */
+  --ak-on-alert: #fff;      /* texto sobre relleno --eu-alert */
+  --eu-border: rgba(240, 135, 36, 0.62);
+}
+.eu-shell .eu-sync-plate[data-tone="alert"] { color: var(--ak-on-alert); }
+.eu-shell .eu-btn[data-variant="emergency"] { color: var(--ak-on-alert); }
+.eu-shell .eu-sync-ro[data-tone="alert"] .eu-sync-ro-v { color: var(--ak-alert-text); }
+.eu-shell .eu-badge[data-variant="emergency"] { color: var(--ak-alert-text); }
+.eu-shell .eu-alert[data-variant="emergency"] .eu-alert-title { color: var(--ak-alert-text); }
+
+/* Táctil (§7 regla 7): nada que se toque mide menos de 44 px. */
+.eu-shell :is(.eu-btn, .eu-tab, .eu-seg-item, .eu-toggle, .eu-check-row, .eu-radio-row, .eu-switch-row) { min-height: 44px; }
+.eu-shell .eu-input { min-height: 44px; }
+.eu-shell .eu-select-trigger { min-height: 44px; font-size: 16px; }
+.eu-shell .eu-select-item { min-height: 44px; }
+/* Campos (§7 regla 8): iOS hace zoom al enfocar un campo con letra de menos de 16 px. */
+.eu-shell :is(.eu-input, .eu-textarea, select) { font-size: 16px; }
+.eu-shell :is(.eu-input, .eu-textarea)[aria-invalid="true"] { border-color: var(--eu-alert); }
+/* La navegación inferior marca la página actual como una tab seleccionada. */
+.eu-shell .eu-tab:is([aria-current="page"], [aria-current="true"]) { background: var(--eu-accent); color: var(--eu-accent-ink); }
+
+/* Rótulos en mayúsculas (§7 regla 2): títulos de Alert y segmentos, como el resto de rótulos. */
+.eu-shell .eu-alert-title { text-transform: uppercase; }
+.eu-shell .eu-seg-item { text-transform: uppercase; letter-spacing: 0.06em; }
+.eu-shell .eu-mtr-val { font-variant-numeric: tabular-nums; }
+
+/* Enlaces y botones-enlace. */
+.eu-shell a { color: var(--eu-accent); }
+.eu-shell a.eu-btn { text-decoration: none; }
+.eu-shell .eu-btn:is(a) { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Fecha y hora nativas (§5 Input): selector del sistema en oscuro con Evangelion (themes.css lo
+   devuelve al modo de :root). En iOS los campos de fecha tienen un ancho mínimo propio y se salen de
+   su columna: sin la apariencia nativa respetan width y min-width; el valor, alineado al inicio. */
+.eu-shell input[type="datetime-local"].eu-input { width: 100%; color-scheme: dark; }
+.eu-shell input:is([type="date"], [type="datetime-local"]).eu-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.eu-shell input:is([type="date"], [type="datetime-local"]).eu-input::-webkit-date-and-time-value { text-align: start; }
+
+/* Alert Flash como franja contenida (§5): solo la banda, sin placas ni etiquetas; 3 parpadeos y fija
+   (§7 regla 6). */
+.ak-af-strip { position: relative; height: 72px; }
+.ak-af-strip .eu-af[data-variant="danger"] { grid-template-rows: 1fr; padding: 6px; }
+.ak-af-strip .eu-af[data-variant="danger"] .eu-af-band { height: 100%; }
+.ak-af-strip .eu-af[data-variant="danger"] .eu-af-word { font-size: 60cqh; }
+.ak-af-strip :is(.eu-af-plates, .eu-af-tag) { display: none; }
+.ak-af-strip .eu-af-blinker { animation-iteration-count: 3; }
+/* Las pantallas escriben la palabra normal («Vencido»): EVA-UI no pone .eu-af-word en mayúsculas, así
+   que Evangelion la necesita; en Salvia y Durazno la anula el text-transform: none de themes.css. */
+.ak-af-strip .eu-af-word { text-transform: uppercase; }
+
+/* Gráficos: las cajas de alarma del Line Chart parpadean sin fin en EVA-UI: 3 veces y fijas (§7 regla 6).
+   El tema Original oculta las fechas del eje X: en una app suelen ser el dato, así que se muestran. */
+.eu-shell .eu-lc-alarm span { animation-iteration-count: 3; }
+.eu-shell .eu-lc .eu-lc-xlabel,
+.eu-shell .eu-bc .eu-bc-xlabel { display: revert; }
+
+/* Movimiento (§7 regla 5): con reduced motion, los botones no se encogen al presionar
+   (EVA-UI usa `transform: scale` en .eu-btn y solo quita la transición). */
+@media (prefers-reduced-motion: reduce) {
+  .eu-shell .eu-btn:not(:disabled):active { transform: none; }
+}
+
+/* Foco visible (§7 regla 12): EVA-UI lo pone en button, a, input y textarea; falta en <summary>. */
+.eu-shell summary:focus-visible { outline: 2px solid var(--eu-accent); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+   2 · Estructura (§6 Shell): cabecera 56, contenido, barra inferior 64.
+   ------------------------------------------------------------------------- */
+html { color-scheme: dark; background: #060405; scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 8px); }
+body { margin: 0; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+.eu-shell { --ak-bar: 64px; }
+
+.ak-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  background: var(--eu-bg);
+  border-bottom: 1.5px solid var(--eu-border-soft);
+}
+.ak-header h1 {
+  flex: 1;
+  margin: 0;
+  font: 700 22px/1.1 var(--eva-telop), sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--eu-accent);
+  text-wrap: balance;
+}
+/* #ak-title recibe el foco por código al navegar (para el lector de pantalla), no por teclado. */
+.ak-header h1:focus { outline: none; }
+.ak-header-aside { font: 400 14px/1 var(--eva-mono), monospace; color: var(--eu-muted); }
+.ak-back { min-width: 44px; padding-inline: 10px; }
+
+.ak-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(var(--ak-bar) + env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px));
+}
+
+/* Barra inferior fija: hasta 5 destinos a partes iguales, sobre el safe area de abajo. */
+.ak-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--eu-bg);
+  border-top: 2px solid var(--eu-accent);
+}
+.eu-shell .ak-nav .eu-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ak-bar);
+  padding: 0 2px;
+  font-size: 13px;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  color: var(--eu-muted);
+}
+.eu-shell .ak-nav .eu-tab:last-child { border-right: 0; }
+/* Indicador de la página actual que no depende solo del color (modern-web-guidance «navbar»). */
+.eu-shell .ak-nav .eu-tab[aria-current] { color: var(--eu-accent-ink); box-shadow: inset 0 -4px 0 var(--eu-ink); }
+
+/* Toasts: arriba de la barra inferior, sin taparla (§7 regla 14). */
+.ak-toasts { position: fixed; inset-inline: 0; bottom: calc(var(--ak-bar, 64px) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 20; padding: 0 16px; pointer-events: none; }
+.ak-toasts .eu-toast { grid-template-columns: 1fr auto auto; pointer-events: auto; }
+.ak-toasts .eu-toast-msg { font-size: 14px; }
+.eu-shell .ak-toasts .eu-toast-x { min-width: 44px; min-height: 44px; font-size: 18px; }
+
+/* Dialog como hoja desde abajo (§6): ancho completo, alto máx. 90 dvh, acciones abajo. */
+.eu-shell .eu-dialog.ak-sheet {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-width: 2.5px 0 0;
+}
+.eu-shell .eu-dialog.ak-sheet:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: translateY(16px); }
+@media (prefers-reduced-motion: reduce) {
+  .eu-shell .eu-dialog.ak-sheet:is([data-starting-style], [data-ending-style]) { transform: none; }
+}
+.eu-dialog-backdrop { overflow: hidden; overscroll-behavior: contain; }
+.ak-sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.eu-shell .ak-sheet-actions .eu-btn { min-height: 48px; }
+
+/* ---------------------------------------------------------------------------
+   3 · Piezas de contenido (§5, §6 Estados comunes)
+   ------------------------------------------------------------------------- */
+
+/* Tarjeta de lista: EVA-UI no la trae. */
+.ak-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--eu-surface);
+  border: 1.5px solid var(--eu-border-soft);
+  border-radius: 0;
+}
+
+/* Listas y pilas genéricas: columna con el mismo espacio que <main>, sin viñetas. */
+.ak-stack { display: flex; flex-direction: column; gap: 12px; }
+.ak-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+/* Carga: esqueletos sin animación con la forma de las tarjetas. */
+.ak-skeleton { min-height: 76px; }
+.ak-skeleton span { display: block; height: 12px; background: var(--eu-surface-2); }
+.ak-skeleton span:first-child { width: 40%; }
+.ak-skeleton span:last-child { width: 70%; }
+
+/* Vacío: frase + acción. */
+.ak-empty { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding-block: 24px; }
+.ak-empty p { margin: 0; font: 400 15px/1.5 var(--eva-mono), monospace; color: var(--eu-ink); text-wrap: pretty; }
+
+/* Acción principal a lo ancho (48 de alto). */
+.ak-btn-block { width: 100%; min-height: 48px; text-decoration: none; }
+
+/* Error de carga: el detalle crudo plegado. */
+.ak-details { margin-top: 8px; font: 400 12px/1.45 var(--eva-mono), monospace; color: var(--eu-muted); }
+.ak-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--eu-accent); }
+.ak-details pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Secciones dentro de una pantalla. */
+.ak-section { display: flex; flex-direction: column; gap: 8px; }
+.ak-section-title { margin: 8px 0 0; font: 700 14px/1 var(--eva-telop), sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--eu-accent); }
+.ak-muted { margin: 0; font: 400 13px/1.45 var(--eva-mono), monospace; color: var(--eu-muted); }
+.ak-field-error { margin: 0; font: 400 13px/1.4 var(--eva-mono), monospace; color: var(--ak-alert-text); }
+
+/* Segmented Control a ancho completo, segmentos iguales. */
+.ak-seg-full { display: flex; }
+.ak-seg-full .eu-seg-item { flex: 1; }
+
+/* Solo para lectores de pantalla. */
+.ak-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

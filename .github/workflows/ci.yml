@@ -59,3 +59,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # Contraste WCAG AA de los tokens de los tres temas (docs/design.md § Contraste).
+      - run: python3 docs/design/contrast.py

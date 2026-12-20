@@ -1,0 +1,525 @@
+/* Temas Salvia y Durazno (docs/design.md §3 Tokens y §4 Temas; ADR-044).
+   Origen: web/src/styles/ohmydog-themes.css de ohmydog, sin su dominio. Se carga después de kit.css.
+
+   - Solo CSS sobre EVA-UI: tokens --eu-* / --sy-* / --af-* / --ak-* redefinidos y reglas de forma,
+     todo bajo :root[data-ak-theme] (lo pone THEME_BOOT_SCRIPT y src/theme.ts).
+     Sin el atributo (Evangelion) nada de esto aplica, salvo la sección Temas (§ 4).
+   - Claro por defecto; oscuro con <meta name="color-scheme" content="dark">, o con "light dark" y
+     prefers-color-scheme: dark (guías dark-mode-toggle y selector-atrule-combinations). Bloques, no
+     light-dark(): debe funcionar desde iOS 15.4 (:has()).
+   - Especificidad: :root[x] .eu-shell[data-halation] (0,4,0) gana a .eu-shell[data-halation="off"]
+     de EVA-UI sin !important. Las reglas de forma usan [data-ak-theme][data-ak-theme] para quedar
+     por encima de los selectores (0,3,0) de EVA-UI y de kit.css.
+   - Nunito (la fuente de estos temas) la declara fonts.css: los @font-face no descargan nada hasta que
+     una regla con Nunito pinta texto, así que con Evangelion no se baja. */
+
+/* ---------------------------------------------------------------------------
+   1 · Modo: el <meta name="color-scheme"> manda (lo fija THEME_BOOT_SCRIPT).
+   ------------------------------------------------------------------------- */
+:root[data-ak-theme] { color-scheme: light dark; }
+:root[data-ak-theme]:has(meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root[data-ak-theme]:has(meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+
+/* ---------------------------------------------------------------------------
+   2 · Tokens. Cada bloque va en :root (fondo de la página y .eva-root) y en .eu-shell (EVA-UI los
+   redefine ahí). Los valores son los de docs/design/contrast.py y docs/design.md §3.
+   ------------------------------------------------------------------------- */
+
+/* Salvia claro: Sage Garden (tweakcn) claro, primario oscurecido para AA. */
+:root[data-ak-theme="salvia"],
+:root[data-ak-theme="salvia"] .eu-shell[data-halation] {
+  --eu-bg: #f8f7f4;
+  --eu-surface: #ffffff;
+  --eu-surface-2: #efede7;
+  --eu-ink: #2e3832;
+  --eu-muted: #5d6470;
+  --eu-accent: #4e6b57;
+  --eu-accent-ink: #ffffff;
+  --eu-border: #848f86;
+  --eu-border-soft: #e3e0d9;
+  --eu-mint: #2d6e47;
+  --eu-blue: #3f6496;
+  --eu-alert: #c0392b;
+  --eu-alert-lift: #ffffff;
+  --ak-accent-soft: #e3ebe3;
+  --ak-ok-soft: #e1f0e5;
+  --ak-warn: #80600f;
+  --ak-warn-soft: #f6edd3;
+  --ak-alert-text: #a8322a;
+  --ak-alert-soft: #fbe9e6;
+  --ak-statusbar: #2f3b33;
+}
+
+/* Salvia oscuro: Sage Garden oscuro (gris neutro) teñido de salvia. */
+:root[data-ak-theme="salvia"]:has(meta[name="color-scheme"][content="dark"]),
+:root[data-ak-theme="salvia"]:has(meta[name="color-scheme"][content="dark"]) .eu-shell[data-halation] {
+  --eu-bg: #121614;
+  --eu-surface: #191e1b;
+  --eu-surface-2: #212823;
+  --eu-ink: #d9e0da;
+  --eu-muted: #a9b3ab;
+  --eu-accent: #9db8a4;
+  --eu-accent-ink: #121614;
+  --eu-border: #6e7d72;
+  --eu-border-soft: #2c352f;
+  --eu-mint: #86cfa0;
+  --eu-blue: #93b2e6;
+  --eu-alert: #f28b82;
+  --eu-alert-lift: #2a0e0b;
+  --ak-accent-soft: #2a3a2f;
+  --ak-ok-soft: #1e3326;
+  --ak-warn: #e0c171;
+  --ak-warn-soft: #3a321c;
+  --ak-alert-text: #ff9a8f;
+  --ak-alert-soft: #3d1f1c;
+  --ak-statusbar: #121614;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-ak-theme="salvia"]:has(meta[name="color-scheme"][content="light dark"]),
+  :root[data-ak-theme="salvia"]:has(meta[name="color-scheme"][content="light dark"]) .eu-shell[data-halation] {
+    --eu-bg: #121614;
+    --eu-surface: #191e1b;
+    --eu-surface-2: #212823;
+    --eu-ink: #d9e0da;
+    --eu-muted: #a9b3ab;
+    --eu-accent: #9db8a4;
+    --eu-accent-ink: #121614;
+    --eu-border: #6e7d72;
+    --eu-border-soft: #2c352f;
+    --eu-mint: #86cfa0;
+    --eu-blue: #93b2e6;
+    --eu-alert: #f28b82;
+    --eu-alert-lift: #2a0e0b;
+    --ak-accent-soft: #2a3a2f;
+    --ak-ok-soft: #1e3326;
+    --ak-warn: #e0c171;
+    --ak-warn-soft: #3a321c;
+    --ak-alert-text: #ff9a8f;
+    --ak-alert-soft: #3d1f1c;
+    --ak-statusbar: #121614;
+  }
+}
+
+/* Durazno claro: Sunset Horizon (tweakcn) claro, con el coral #ff7e5f bajado a durazno arcilla. */
+:root[data-ak-theme="durazno"],
+:root[data-ak-theme="durazno"] .eu-shell[data-halation] {
+  --eu-bg: #fff9f5;
+  --eu-surface: #ffffff;
+  --eu-surface-2: #fdeee6;
+  --eu-ink: #3d3436;
+  --eu-muted: #6e6461;
+  --eu-accent: #9c5643;
+  --eu-accent-ink: #ffffff;
+  --eu-border: #9a837c;
+  --eu-border-soft: #f2ddd2;
+  --eu-mint: #3a6b4b;
+  --eu-blue: #4a6699;
+  --eu-alert: #c0392b;
+  --eu-alert-lift: #ffffff;
+  --ak-accent-soft: #fce9df;
+  --ak-ok-soft: #e4f0e6;
+  --ak-warn: #7f5f14;
+  --ak-warn-soft: #f7ecd2;
+  --ak-alert-text: #a8322a;
+  --ak-alert-soft: #fbe6e3;
+  --ak-statusbar: #4a3a3d;
+}
+
+/* Durazno oscuro: Sunset Horizon oscuro (ciruela), durazno claro como acento. */
+:root[data-ak-theme="durazno"]:has(meta[name="color-scheme"][content="dark"]),
+:root[data-ak-theme="durazno"]:has(meta[name="color-scheme"][content="dark"]) .eu-shell[data-halation] {
+  --eu-bg: #2a2024;
+  --eu-surface: #342a2f;
+  --eu-surface-2: #3e3338;
+  --eu-ink: #efe4de;
+  --eu-muted: #cdbdb4;
+  --eu-accent: #f2b79c;
+  --eu-accent-ink: #2a2024;
+  --eu-border: #9a847d;
+  --eu-border-soft: #4a3d42;
+  --eu-mint: #8fd3a6;
+  --eu-blue: #a3bceb;
+  --eu-alert: #f28b82;
+  --eu-alert-lift: #2a0e0b;
+  --ak-accent-soft: #4a3833;
+  --ak-ok-soft: #24352b;
+  --ak-warn: #e8c67e;
+  --ak-warn-soft: #453a26;
+  --ak-alert-text: #ffa196;
+  --ak-alert-soft: #4a2826;
+  --ak-statusbar: #2a2024;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-ak-theme="durazno"]:has(meta[name="color-scheme"][content="light dark"]),
+  :root[data-ak-theme="durazno"]:has(meta[name="color-scheme"][content="light dark"]) .eu-shell[data-halation] {
+    --eu-bg: #2a2024;
+    --eu-surface: #342a2f;
+    --eu-surface-2: #3e3338;
+    --eu-ink: #efe4de;
+    --eu-muted: #cdbdb4;
+    --eu-accent: #f2b79c;
+    --eu-accent-ink: #2a2024;
+    --eu-border: #9a847d;
+    --eu-border-soft: #4a3d42;
+    --eu-mint: #8fd3a6;
+    --eu-blue: #a3bceb;
+    --eu-alert: #f28b82;
+    --eu-alert-lift: #2a0e0b;
+    --ak-accent-soft: #4a3833;
+    --ak-ok-soft: #24352b;
+    --ak-warn: #e8c67e;
+    --ak-warn-soft: #453a26;
+    --ak-alert-text: #ffa196;
+    --ak-alert-soft: #4a2826;
+    --ak-statusbar: #2a2024;
+  }
+}
+
+/* Comunes a los 4 modos: sin halation, Status Plate y Alert Flash desde los --eu-*. */
+:root[data-ak-theme] .eu-shell[data-halation] {
+  --eu-glow: none;
+  --eu-alert-glow: none;
+  /* Colores fijos de kit.css hechos token. */
+  --ak-on-alert: var(--eu-alert-lift);
+  --ak-radius-card: 14px;
+  --ak-radius-control: 12px;
+  /* Tipografía: Nunito (Fontsource, OFL) para todo. Las cifras, tabulares. */
+  --eva-telop: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
+  --eva-display: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
+  --eva-mono: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
+  --eva-wide: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
+  /* .eva-root ya resolvió su font-family con Barlow: sin esto, el texto sin regla font la heredaría. */
+  font-family: var(--eva-telop);
+  font-variant-numeric: tabular-nums;
+}
+/* Controles nativos (guías browser-ui-theming y brand-consistent-forms): acento y scrollbar del tema. */
+:root[data-ak-theme] { background: var(--eu-bg); accent-color: var(--eu-accent); scrollbar-color: var(--eu-border) var(--eu-bg); }
+:root[data-ak-theme] .eva-root,
+:root[data-ak-theme] body:has(.eva-root) { background: var(--eu-bg); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-sync, .eu-sync-part) {
+  --sy-frame: var(--eu-accent);
+  --sy-frame-soft: var(--eu-border-soft);
+  --sy-grid: var(--eu-border-soft);
+  --sy-ink: var(--eu-ink);
+  --sy-muted: var(--eu-muted);
+  --sy-bg: var(--eu-surface);
+  --sy-ref: var(--eu-ink);
+  --sy-lock: var(--ak-warn);
+  --sy-drift: var(--ak-warn);
+  --sy-out: var(--eu-alert);
+  --sy-out-ink: var(--eu-alert-lift);
+  --sy-mint: var(--eu-mint);
+  --sy-band: var(--ak-ok-soft);
+  --sy-band-edge: var(--eu-mint);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-af {
+  --af-ground: transparent;
+  --af-ink: var(--ak-alert-soft);   /* la banda */
+  --af-field: var(--ak-alert-text); /* la palabra */
+  --af-red: var(--eu-alert);
+  --af-word: var(--ak-alert-text);
+  --af-rule: var(--eu-alert);
+}
+
+/* ---------------------------------------------------------------------------
+   3 · Forma: humanista, redondeada, sin mayúsculas forzadas, sin tracking ni glow.
+   ------------------------------------------------------------------------- */
+:root[data-ak-theme][data-ak-theme] .eu-shell,
+:root[data-ak-theme][data-ak-theme] .eu-shell * {
+  text-transform: none;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.ak-card, .eu-alert, .eu-dialog, .eu-toast) {
+  border-radius: var(--ak-radius-card);
+  border-width: 1px;
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-btn, .eu-input, .eu-textarea, select, .eu-seg, .eu-radio-row, .eu-check-row) {
+  border-radius: var(--ak-radius-control);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-input, .eu-textarea, select) { border-width: 1px; border-color: var(--eu-border); background: var(--eu-surface); }
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-btn, .eu-seg, .eu-radio-btn, .eu-check-box) { border-width: 1.5px; }
+
+/* Texto: Nunito, más pesos y tamaños de lectura. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-btn { font: 700 15px/1.1 var(--eva-telop); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-field-label { font: 600 14px/1.3 var(--eva-telop); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-section-title { font: 800 17px/1.2 var(--eva-telop); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.ak-muted, .eu-alert-desc) { font-family: var(--eva-telop); font-size: 14px; line-height: 1.45; }
+
+/* Cabecera: superficie, título en tinta. La franja de la barra de estado de iOS es su relleno de arriba
+   (alto = env(safe-area-inset-top)): en los modos claros, --ak-statusbar oscuro bajo el texto blanco de
+   black-translucent; en los oscuros, --ak-statusbar = --eu-bg y no se nota. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-header {
+  background: linear-gradient(var(--ak-statusbar) 0 env(safe-area-inset-top, 0px), var(--eu-surface) 0);
+  border-bottom: 1px solid var(--eu-border-soft);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-header h1 { font: 800 22px/1.15 var(--eva-telop); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-header-aside { font: 600 15px/1 var(--eva-telop); }
+
+/* Barra inferior: superficie con borde suave de 1 px; la pestaña actual, pastilla acento suave + negrita. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-nav {
+  background: var(--eu-surface);
+  border-top: 1px solid var(--eu-border-soft);
+  padding-inline: max(6px, env(safe-area-inset-left, 0px));
+  gap: 2px;
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-nav .eu-tab {
+  margin-block: 8px;
+  min-height: calc(var(--ak-bar) - 16px);
+  border: 0;
+  border-radius: var(--ak-radius-control);
+  background: transparent;
+  font: 600 13px/1.1 var(--eva-telop);
+  color: var(--eu-muted);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-nav .eu-tab[aria-current] {
+  background: var(--ak-accent-soft);
+  color: var(--eu-accent);
+  font-weight: 800;
+  box-shadow: none;
+}
+
+/* Tarjetas, Stat Tile, Segmented Control. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-card { border-color: var(--eu-border-soft); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-seg { border-color: var(--eu-accent); background: var(--eu-surface); padding: 3px; gap: 3px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-seg-item { border: 0; border-radius: 9px; font: 700 15px/1 var(--eva-telop); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-ro-k { font: 700 14px/1.2 var(--eva-telop); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-ro-v b { font: 800 34px/1 var(--eva-display); }
+
+/* Status Plate: pastilla con fondo suave, sin marco grueso. La palabra siempre va (el color nunca va solo). */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-plate {
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 700 14px/1.1 var(--eva-telop);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-plate[data-tone="neutral"] { background: var(--eu-surface-2); color: var(--eu-muted); border-color: var(--eu-border-soft); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-plate[data-tone="ok"] { background: var(--ak-ok-soft); color: var(--eu-mint); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-plate[data-tone="warn"] { background: var(--ak-warn-soft); color: var(--ak-warn); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-plate[data-tone="alert"] { background: var(--eu-alert); color: var(--eu-alert-lift); border-color: var(--eu-alert); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-btn[data-variant="emergency"] { color: var(--eu-alert-lift); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-badge { border-radius: 999px; border-width: 1px; font: 700 13px/1 var(--eva-telop); padding: 5px 10px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-sync-ro[data-tone="alert"] .eu-sync-ro-v { color: var(--ak-alert-text); }
+
+/* Alert: sin franjas de peligro; la de alarma, fondo rojo suave con riel sólido. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-alert { overflow: hidden; border-color: var(--eu-border-soft); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-alert[data-variant="emergency"] {
+  grid-template-columns: 6px 1fr;
+  border-color: var(--eu-alert);
+  background: var(--ak-alert-soft);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-alert-hazard { background: var(--eu-alert); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-alert-title { font: 800 15px/1.3 var(--eva-telop); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-alert[data-variant="emergency"] .eu-alert-title { color: var(--ak-alert-text); }
+
+/* Alert Flash: banda suave fija de 56, palabra en minúscula normal, sin parpadeo. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-af-strip { height: 56px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-af-strip .eu-af[data-variant="danger"] { padding: 0; background: transparent; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-af-strip .eu-af-band {
+  border: 1.5px solid var(--eu-alert);
+  border-radius: var(--ak-radius-card);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-af-strip .eu-af-word { font: 800 26px/1 var(--eva-telop); padding: 0; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-af-strip .eu-af-word::before { content: "⚠\FE0E  "; font-weight: 400; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .ak-af-strip .eu-af-blinker { animation: none; }
+
+/* Radio Group: el indicador redondo. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-radio-btn { border-radius: 50%; border-color: var(--eu-border); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-radio-dot { border-radius: 50%; width: 10px; height: 10px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-check-label { font: 700 15px/1.2 var(--eva-telop); }
+
+/* forced-colors (guía «color»): ningún estado depende solo de fondos o sombras. */
+@media (forced-colors: active) {
+  :root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-sync-plate, .eu-badge, .ak-nav .eu-tab[aria-current]) { border: 1px solid CanvasText; }
+  :root[data-ak-theme][data-ak-theme] .eu-shell .ak-nav .eu-tab[aria-current] { text-decoration: underline; }
+}
+
+/* ---------------------------------------------------------------------------
+   4 · Sección «Temas» (ThemeSection; docs/design.md §6): tarjetas seleccionables con muestra de paleta.
+   Va también en Evangelion: estas reglas no llevan [data-ak-theme].
+   ------------------------------------------------------------------------- */
+.eu-shell .ak-theme-cards { max-width: none; }
+.eu-shell .ak-theme-card { grid-template-columns: 20px 1fr auto; min-height: 56px; }
+.eu-shell .ak-theme-card:has([aria-checked="true"]) { border-color: var(--eu-accent); }
+.ak-swatch { display: inline-flex; border: 1px solid var(--eu-border-soft); }
+.ak-swatch i { display: block; width: 14px; height: 28px; }
+:root[data-ak-theme] .ak-swatch { border-radius: 8px; overflow: hidden; }
+.ak-theme-fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ak-theme-fieldset legend { padding: 0; margin-bottom: 8px; }
+
+/* Controles nativos de fecha y hora: kit.css fija color-scheme: dark en el datetime-local (Evangelion);
+   en los temas nuevos siguen el modo de :root. */
+:root[data-ak-theme][data-ak-theme] .eu-shell input.eu-input { color-scheme: inherit; }
+
+/* ---------------------------------------------------------------------------
+   5 · Pasada visual: piezas EVA-UI con colores literales o forma propia que la capa de arriba
+   no alcanzaba. Todo bajo [data-ak-theme][data-ak-theme]: Evangelion no cambia.
+   ------------------------------------------------------------------------- */
+
+/* Select: campo como los demás (radio 12, borde 1 px, texto normal a la izquierda); la lista, tarjeta. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-select-trigger {
+  border: 1px solid var(--eu-border);
+  border-radius: var(--ak-radius-control);
+  background: var(--eu-surface);
+  color: var(--eu-ink);
+  font: 400 16px/1.25 var(--eva-telop);
+  text-align: start;
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-select-trigger > :first-child { flex: 1; min-width: 0; text-align: start; }
+:root[data-ak-theme][data-ak-theme] .eu-select-content {
+  border: 1px solid var(--eu-border);
+  border-radius: var(--ak-radius-control);
+  background: var(--eu-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+:root[data-ak-theme][data-ak-theme] .eu-select-item {
+  border-radius: 8px;
+  color: var(--eu-ink);
+  font: 500 15px/1.2 var(--eva-telop);
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root[data-ak-theme][data-ak-theme] .eu-select-item:is([data-highlighted], :hover) { background: var(--ak-accent-soft); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-select-item[data-selected] { color: var(--eu-accent); font-weight: 800; }
+
+/* Switch: pastilla con perilla redonda. Apagado: riel --eu-surface con borde --eu-border (3:1) y perilla
+   --eu-muted; encendido: riel --eu-accent y perilla --eu-accent-ink. La posición, además del color. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-switch-row {
+  border: 1px solid var(--eu-border-soft);
+  border-radius: var(--ak-radius-control);
+  font: 600 15px/1.3 var(--eva-telop);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-switch {
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border: 1.5px solid var(--eu-border);
+  border-radius: 999px;
+  background: var(--eu-surface);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-switch-thumb { width: 19px; height: 19px; border-radius: 50%; background: var(--eu-muted); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-switch:is([data-checked], [aria-checked="true"]) { border-color: var(--eu-accent); background: var(--eu-accent); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-switch:is([data-checked], [aria-checked="true"]) .eu-switch-thumb { transform: translateX(18px); background: var(--eu-accent-ink); }
+
+/* Toggle (chips de un filtro): pastilla. El presionado, acento sólido con su tinta (EVA-UI fija
+   #050a07 sobre --eu-mint: ilegible con la menta oscura de los claros). */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-toggle {
+  border: 1px solid var(--eu-border);
+  border-radius: 999px;
+  background: var(--eu-surface);
+  color: var(--eu-ink);
+  font: 600 14px/1.1 var(--eva-telop);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-toggle:is([data-pressed], [aria-pressed="true"]) {
+  border-color: var(--eu-accent);
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
+  font-weight: 800;
+}
+/* Segmented Control con tono menta (EVA-UI: #050a07 fijo). */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-seg-item[data-tone="mint"]:is([data-selected], [aria-checked="true"]) { background: var(--eu-accent); color: var(--eu-accent-ink); }
+
+/* Checkbox: esquinas suaves y la marca en acento. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-check-box { border-radius: 5px; border-color: var(--eu-border); background: var(--eu-surface); color: var(--eu-accent); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-check-box:is([data-checked], [aria-checked="true"]) { border-color: var(--eu-accent); }
+
+/* Progress y Meter: riel redondeado de 8 px, sin marco grueso. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-prog-track {
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--eu-surface-2);
+  box-shadow: inset 0 0 0 1px var(--eu-border-soft);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-prog-fill { border-radius: 999px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-prog-fill[data-indeterminate] { background: var(--eu-accent); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-mtr-tick { background: var(--eu-border); }
+
+/* Tablas («Ver como tabla» de un gráfico): marco de tarjeta. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-table-wrap {
+  border: 1px solid var(--eu-border-soft);
+  border-radius: var(--ak-radius-card);
+  background: var(--eu-surface);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-table thead th { background: var(--eu-surface-2); color: var(--eu-ink); font: 700 13px/1.3 var(--eva-telop); }
+
+/* Gráficos (Line Chart, Area Chart y Bar Chart): la lectura shadcn que EVA-UI trae para sus temas
+   modern/mono (.eu-shell[data-fui]), con los tokens del tema: tarjeta --eu-surface, rejilla y ejes
+   suaves, 1.ª serie --eu-accent, 2.ª --eu-blue, límite y alarma --eu-alert. Sin glow ni parpadeo. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-ac {
+  --ac-amber: var(--eu-accent);
+  --ac-red: var(--eu-alert);
+  --ac-blue: var(--eu-blue);
+  --ac-mint: var(--eu-blue);
+  --ac-grey: var(--eu-muted);
+  --ac-fill: 0.25;
+  --ac-line-w: 2px;
+  --ac-glow: none;
+  --ac-card: var(--eu-surface);
+  --ac-border: var(--eu-border-soft);
+  --ac-grid: var(--eu-border-soft);
+  --ac-tick: var(--eu-muted);
+  --ac-ink: var(--eu-ink);
+  --ac-muted: var(--eu-muted);
+  --ac-tip: var(--eu-surface-2);
+  --chart-amber: var(--ac-amber);
+  --chart-red: var(--ac-red);
+  --chart-mint: var(--ac-mint);
+  border: 1px solid var(--eu-border-soft);
+  border-radius: var(--ak-radius-card);
+  overflow: hidden;
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-bc, .eu-lc) .eu-ac-title {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  color: var(--eu-ink);
+  font: 800 17px/1.2 var(--eva-telop);
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-bc, .eu-lc) .eu-ac-desc { margin-top: 4px; padding-left: 0; color: var(--eu-muted); font: 400 14px/1.4 var(--eva-telop); }
+:root[data-ak-theme][data-ak-theme] .eu-shell :is(.eu-ac-legend, .eu-ac-foot) { color: var(--eu-muted); font: 600 13px/1.3 var(--eva-telop); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-ac-legend i { border-radius: 3px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-ac-tip { border: 1px solid var(--eu-border-soft); border-radius: 10px; background: var(--eu-surface-2); color: var(--eu-ink); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-ac-grid { stroke: var(--eu-border-soft); stroke-dasharray: none; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-ac-tick { fill: var(--eu-muted); font: 600 11px/1 var(--eva-telop); }
+/* Líneas: sin columnas, cruces ni regla de monitor; filas de rejilla y fechas. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc :is(.eu-lc-cols, .eu-lc-cross, .eu-lc-ruler, .eu-lc-floor) { display: none; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc :is(.eu-lc-row, .eu-lc-xlabel) { display: revert; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc .eu-lc-ylabel { fill: var(--eu-muted); font: 600 11px/1 var(--eva-telop); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc .eu-ac-series[data-tone="amber"] { --tone: var(--ac-amber); }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc .eu-lc-line { stroke-width: 2.5px; filter: none; animation-duration: 900ms; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc .eu-lc-dot { fill: var(--eu-surface); stroke: var(--tone); stroke-width: 2; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc .eu-lc-limit { stroke: var(--eu-alert); stroke-dasharray: 4 4; stroke-width: 1.5; opacity: 1; }
+/* «Aviso / Alarma»: pastillas suaves fijas (con la palabra; el color nunca va solo). */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc-alarm { gap: 6px; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc-alarm span,
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc-alarm span:last-child {
+  padding: 4px 10px;
+  border: 1px solid var(--eu-alert);
+  border-radius: 999px;
+  background: var(--ak-alert-soft);
+  color: var(--ak-alert-text);
+  font: 700 13px/1.2 var(--eva-telop);
+  text-shadow: none;
+  box-shadow: none;
+  animation: none;
+}
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-lc-alarm span:first-child:not(:last-child) {
+  border-color: var(--ak-warn);
+  background: var(--ak-warn-soft);
+  color: var(--ak-warn);
+}
+/* Barras: separadas, redondeadas, sin la placa de energía ni la regla. */
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-bc :is(.eu-bc-plate, .eu-bc-axis-line2, .eu-bc-axis-tick, .eu-bc-guides, .eu-bc-ruler) { display: none; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-bc :is(.eu-ac-grid, .eu-bc-bars, .eu-bc-xlabel) { display: revert; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-bc .eu-bc-hover { fill: var(--eu-ink); fill-opacity: 0.04; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-bc .eu-bc-axis-line { stroke: var(--eu-border-soft); filter: none; }
+:root[data-ak-theme][data-ak-theme] .eu-shell .eu-bc .eu-bc-bar {
+  fill: var(--tone);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}

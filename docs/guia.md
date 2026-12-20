@@ -39,7 +39,7 @@ En el `package.json` de la web, la URL del tarball del Release:
 
 La forma es fija: `https://github.com/duv0-x/app-kit/releases/download/v<X.Y.Z>/app-kit-<paquete>-<X.Y.Z>.tgz`, donde `<paquete>` es el nombre sin el scope (`@app-kit/ui` → `ui`). El `package-lock.json` guarda el `integrity` del tarball, así que `npm ci` falla si alguien reemplaza el archivo del Release.
 
-Se importan con su nombre de siempre: `import { … } from "@app-kit/ui"`.
+Se importan con su nombre de siempre: `import { … } from "@app-kit/ui"`. El CSS de `@app-kit/ui` se importa una vez, en el `main.tsx` de la web: `import "@app-kit/ui/styles.css"` (Vite resuelve los `@import` de Fontsource que trae). El `index.html` lleva el script del tema antes de pintar (`THEME_BOOT_SCRIPT`, ver `docs/design.md` § Temas).
 
 ### Subir de versión
 

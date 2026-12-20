@@ -5,8 +5,9 @@ Stack base, módulos reutilizables y generador de web apps sobre Cloudflare Work
 ## Estructura
 
 - `crates/*`: workspace de cargo (edición 2024). `kit-access` (JWT de Access y allowlist), `kit-api` (`AppError` → `{error}`, `Patch<T>`, ids, reloj UTC ⇄ Bogotá), `kit-webpush` (RFC 8291/8292), `kit-push` (suscripciones, `push_log`, envío).
-- `packages/*`: workspace de npm (TypeScript, ESM). `@app-kit/ui` (tokens, temas, shell PWA), `@app-kit/push` (service worker y cliente), `@app-kit/api` (cliente `fetch`). Cada uno compila con `tsc` a `dist/` (lo único que se empaqueta) y se prueba con Vitest (`src/**/*.test.ts`).
+- `packages/*`: workspace de npm (TypeScript, ESM). `@app-kit/ui` (tokens, temas, shell PWA), `@app-kit/push` (service worker y cliente), `@app-kit/api` (cliente `fetch`). Cada uno compila con `tsc` a `dist/` (lo único que se empaqueta) y se prueba con Vitest (`src/**/*.test.ts[x]`). `@app-kit/ui` copia además su CSS a `dist/` (`scripts/copy-css.mjs`) y lo exporta como `@app-kit/ui/styles.css`.
 - `template/` + `new-app` (app-kit#6): el generador de apps.
+- `docs/design.md` + `docs/design/contrast.py`: design system base (tokens, temas, componentes, reglas) y su comprobación de contraste AA, que corre la CI.
 - `docs/guia.md`: cómo consume una app el kit y cómo se publica una versión. Léela antes de tocar el versionado.
 - Rama default: `master`.
 
@@ -20,7 +21,7 @@ Las de ohmydog, sin su dominio. El kit **no tiene dominio**: nada de medicinas, 
 - Montos COP como enteros (pesos).
 - **wasm32 sin `getrandom`**: `p256`, `aes-gcm` y similares van sin default features; la aleatoriedad viene de `crypto.getRandomValues`. `cargo tree --workspace --target wasm32-unknown-unknown -e normal --prefix none --format '{p}' | grep '^getrandom '` no debe encontrar nada (la CI lo comprueba así; `cargo tree -i getrandom` no sirve como guardia: sale con error y sin salida tanto si no está como si hay dos versiones).
 - Node ≥ 22.19 (wrangler 4). `.nvmrc` = 22.
-- **UI** (`@app-kit/ui`, `@app-kit/push`): consulta `npx -y modern-web-guidance@latest search|retrieve` para cada patrón, y sigue `docs/design.md` (llega con app-kit#4).
+- **UI** (`@app-kit/ui`, `@app-kit/push`): consulta `npx -y modern-web-guidance@latest search|retrieve` para cada patrón, y sigue `docs/design.md` (design system base). La demo de `@app-kit/ui` (`npm run demo -w @app-kit/ui`, `?tema=`/`?modo=`/`?estado=`) sirve para ver y capturar los cambios en los tres temas.
 - **Compatibilidad**: el kit lo consumen apps con la versión fijada. Un cambio que rompe la API pública de un crate o paquete sube la versión menor mientras estemos en `0.x` y se anota en las notas del release.
 
 ## Antes de commitear
@@ -31,6 +32,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --workspace --target wasm32-unknown-unknown -- -D warnings
 cargo test --workspace
 npm ci && npm run build && npm test
+python3 docs/design/contrast.py
 ```
 
 Es lo mismo que corre `.github/workflows/ci.yml` (jobs `rust` y `npm`) en cada PR y en `master`.
