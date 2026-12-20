@@ -1,0 +1,11 @@
+.eva-fonts {
+  --eva-telop: "Barlow Condensed";   /* UI, etiquetas, botones */
+  --eva-display: "League Gothic";    /* números grandes (Stat Tile) */
+  --eva-mono: "Share Tech Mono";     /* datos, horas, cantidades */
+  --eva-mincho: serif;               /* japonés: no se usa */
+  --eva-serif: Georgia, serif;       /* variante monolith: no se usa */
+  --eva-wide: "Barlow Condensed";
+  --eva-type: "Share Tech Mono";
+  --eva-geist: system-ui;            /* temas Modern/Mono: no se usan */
+  --eva-geist-mono: ui-monospace;
+}

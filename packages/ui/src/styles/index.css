@@ -1,0 +1,15 @@
+/* Hoja única de @app-kit/ui (docs/design.md §1-§2): fuentes, EVA-UI, la capa del kit y los temas
+   Salvia y Durazno, en ese orden. La app la importa una vez, en su entrada:
+     import "@app-kit/ui/styles.css";
+   Origen: los imports de CSS de web/src/main.tsx y de los componentes EVA-UI de ohmydog. */
+@import "./fonts.css";
+@import "../evangelion/styles/fonts.css";
+@import "../evangelion/styles/evangelion.css";
+@import "../evangelion/styles/evangelion-themes.css";
+@import "../evangelion/styles/evangelion-meter.css";
+@import "../evangelion/styles/evangelion-sync.css";
+@import "../evangelion/styles/evangelion-alert-flash.css";
+@import "../evangelion/styles/evangelion-area-chart.css";
+@import "../evangelion/styles/evangelion-charts.css";
+@import "./kit.css";
+@import "./themes.css";

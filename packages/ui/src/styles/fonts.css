@@ -1,0 +1,10 @@
+/* Fuentes locales (Fontsource, SIL OFL; sin CDN), docs/design.md §2 y §4 Tipografía.
+   Origen: web/src/components/evangelion/fonts.ts de ohmydog, pasado a @import.
+   Evangelion: Barlow Condensed (UI), League Gothic (números grandes) y Share Tech Mono (datos).
+   Salvia y Durazno: Nunito variable. Los @font-face no descargan nada hasta que una regla con esa
+   familia pinta texto: con Evangelion, Nunito no se baja. */
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/league-gothic/400.css";
+@import "@fontsource/share-tech-mono/400.css";
+@import "@fontsource-variable/nunito/wght.css";
