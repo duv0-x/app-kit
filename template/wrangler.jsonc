@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "__APP_NAME__",
+  "main": "worker/build/index.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "__CLOUDFLARE_ACCOUNT_ID__",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "__APP_DOMAIN__", "custom_domain": true }],
+  // worker-build compiles the crate to Wasm and writes worker/build/ (CI installs it; locally: `cargo install worker-build`).
+  "build": { "command": "worker-build --release", "cwd": "worker", "watch_dir": "worker/src" },
+  "assets": {
+    "directory": "web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "__APP_NAME__", "database_id": "__D1_DATABASE_ID__", "migrations_dir": "migrations" }
+  ],
+  // Every minute: the app's pushes (worker/src/jobs.rs), each one once (push_log).
+  "triggers": { "crons": ["* * * * *"] },
+  // Secrets (`wrangler secret put`, never here): ACCESS_AUD, ALLOWED_EMAILS (kit-access) and
+  // VAPID_PRIVATE_KEY (kit-push; its pair is VAPID_PUBLIC_KEY).
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "__ACCESS_TEAM_DOMAIN__",
+    "VAPID_PUBLIC_KEY": "__VAPID_PUBLIC_KEY__",
+    "VAPID_SUBJECT": "https://__APP_DOMAIN__"
+  },
+  "observability": { "enabled": true }
+}

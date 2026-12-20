@@ -1,0 +1,30 @@
+[package]
+name = "__APP_NAME__"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# app-kit: every crate on the same tag (docs/guia.md of app-kit, «Subir de versión»).
+kit-access = { git = "https://github.com/duv0-x/app-kit", tag = "v0.1.0" }
+kit-api = { git = "https://github.com/duv0-x/app-kit", tag = "v0.1.0" }
+kit-push = { git = "https://github.com/duv0-x/app-kit", tag = "v0.1.0" }
+worker = { version = "0.9.0", features = ["d1"] }
+console_error_panic_hook = "0.1.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# DTOs of the API: #[derive(TS)] #[ts(export)]; `cargo test` writes them to web/src/api/types.
+ts-rs = "12.0.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+
+# Stack rule: no unwrap()/expect() outside tests (a panic in Wasm kills the isolate).
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

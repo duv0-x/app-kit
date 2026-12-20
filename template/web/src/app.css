@@ -1,0 +1,11 @@
+/* Piezas propias de la app, con el prefijo app-: lo genérico viene de @app-kit/ui (ak-*, eu-*). */
+
+/* Título de «Notificaciones» con la placa de estado a la derecha. */
+.app-notif-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.app-notif-head .ak-section-title { margin: 0; }
+
+/* Pasos numerados dentro de una Alert. */
+.app-steps { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Pie de Ajustes: la cuenta y la licencia de la interfaz. */
+.app-footer { margin-top: 16px; font: 400 12px/1.45 var(--eva-mono), monospace; color: var(--eu-muted); overflow-wrap: anywhere; }

@@ -1,0 +1,86 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  WORKER_BUILD_VERSION: 0.9.0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins stable + wasm32 + rustfmt/clippy.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: worker
+          shared-key: test
+      - working-directory: worker
+        run: cargo fmt --check
+      - working-directory: worker
+        run: cargo clippy --all-targets -- -D warnings
+      - working-directory: worker
+        run: cargo clippy --target wasm32-unknown-unknown -- -D warnings
+      # cargo test regenerates the ts-rs bindings; wiping them first also catches a removed DTO.
+      - run: rm -rf web/src/api/types
+      - working-directory: worker
+        run: cargo test
+      - name: ts-rs types up to date
+        run: |
+          changes=$(git status --porcelain -- web/src/api/types)
+          if [ -n "$changes" ]; then
+            echo "::error::web/src/api/types is stale: run 'cargo test' in worker/ and commit the result"
+            echo "$changes"
+            exit 1
+          fi
+      # getrandom does not build for wasm32-unknown-unknown.
+      - name: no getrandom on wasm32
+        working-directory: worker
+        run: |
+          tree=$(cargo tree --target wasm32-unknown-unknown -e normal --prefix none --format '{p}')
+          if printf '%s\n' "$tree" | grep '^getrandom '; then
+            echo "::error::getrandom is a normal dependency on wasm32-unknown-unknown"
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: worker
+          shared-key: deploy
+      # wrangler's build step runs worker-build (wrangler.jsonc).
+      - run: worker-build --version 2>/dev/null | grep -q "$WORKER_BUILD_VERSION" || cargo install worker-build@"$WORKER_BUILD_VERSION" --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx wrangler d1 migrations apply __APP_NAME__ --remote
+      # The commit sha in the deployment message is how a deploy is verified (`wrangler deployments list`).
+      - run: npx wrangler deploy --message "$GITHUB_SHA"

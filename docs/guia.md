@@ -7,6 +7,48 @@ app-kit no se publica en crates.io ni en npm. Cada versión es un **tag `vX.Y.Z`
 
 El repo es público, así que ni `cargo` ni `npm` necesitan credenciales, tampoco en la CI de la app. Cada app fija su versión del kit y sube cuando quiere: un cambio en el kit no la toca hasta que ella actualiza.
 
+## Crear una app: `new-app`
+
+`new-app` genera una app ya cableada desde `template/`: Worker en Rust con `kit-access`, `kit-api` y `kit-push`; web en React 19 + Vite con `@app-kit/*`; D1 con la migración de push; cron cada minuto; PWA (manifest, íconos, service worker); Ajustes con Temas y Notificaciones; CI con deploy; y un `CLAUDE.md` con las reglas del stack. Corre desde un clon de app-kit, en el tag que quieras fijar:
+
+```bash
+git clone https://github.com/duv0-x/app-kit && cd app-kit && git checkout v0.1.0
+CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… \
+  bin/new-app home --domain home.example.com --emails a@example.com,b@example.com \
+  --dir ../home --team-domain <team>.cloudflareaccess.com --idp <id del IdP One-time PIN>
+```
+
+| Flag | Qué hace |
+|---|---|
+| `<nombre>` | Nombre del Worker, de la D1, del crate y de las apps de Access: minúsculas, dígitos y guiones |
+| `--domain <host>` | Custom domain de la app (el Worker y Access) |
+| `--emails <a,b>` | Los únicos que entran: política Allow de Access y `ALLOWED_EMAILS` |
+| `--dir <ruta>` | Dónde generarla (por defecto `./<nombre>`) |
+| `--kit-version X.Y.Z` | La versión del kit a fijar (por defecto, la de `template/`: la del tag que tengas) |
+| `--team-domain`, `--idp` | Team domain de Access y el id del IdP One-time PIN (o `ACCESS_TEAM_DOMAIN` y `ACCESS_IDP_ID`). Si faltan, se piden a la API; un token sin permiso de lectura sobre la organización de Access no los ve |
+| `--no-cloudflare` | No tocar Cloudflare aunque haya token |
+| `--skip-install` | No correr `npm install` ni `cargo generate-lockfile` |
+| `--kit-path <dir>` + `--kit-tarballs <dir>` | Contra un checkout local del kit (crates por `path`, paquetes desde los tarballs de `npm pack`): lo usa la CI del kit |
+
+**Qué hace, en orden:**
+
+1. Copia `template/` al directorio con el nombre y el dominio puestos. **No pisa nada**: un archivo que ya existe (el `README.md` o el `docs/design.md` de un repo que ya tenía algo, o lo de una corrida anterior) se conserva y se lista. La única excepción es un `.gitignore` propio: se le agregan las entradas de la plantilla que le falten (`.dev.vars`, `node_modules/`, builds), para que la llave privada nunca entre a git. `migrations/0001_push.sql` es la migración de `kit-push`.
+2. VAPID: genera el par; la pública va a `wrangler.jsonc` y la privada a `.dev.vars` (ignorado por git, permisos 600), que también usa `wrangler dev`. En otra corrida reutiliza el par de `.dev.vars`. Si `wrangler.jsonc` ya tiene una llave y `.dev.vars` no está (otro equipo), no toca el secret y lo avisa.
+3. **Con `CLOUDFLARE_API_TOKEN`** (y `CLOUDFLARE_ACCOUNT_ID`, o una sola cuenta visible para el token), crea o encuentra, en este orden:
+   - antes de nada, comprueba que un Worker `<nombre>` que ya exista no sirva **otro** host: sería otra app (o un `--domain` cambiado), y se detiene sin tocar nada;
+   - la D1 `<nombre>`;
+   - el Worker `<nombre>`: si no existe, sube un placeholder que responde 503, porque los secrets y el custom domain necesitan un script (el primer deploy de la CI lo reemplaza);
+   - la app de Access `<nombre>` (One-time PIN, sesión de 30 días, política «Allow» con los emails) y `<nombre>-pwa` (Bypass para `/manifest.webmanifest` e `/icons/*`). Una app con ese nombre para otro host es de otra app: se detiene. Si ya es la suya, corrige lo que se haya desviado (sesión, IdP, destinos; p. ej. una primera corrida sin `--idp`) y crea o corrige su política en su sitio (con otros `--emails`, se actualiza);
+   - los secrets `ACCESS_AUD`, `ALLOWED_EMAILS` y `VAPID_PRIVATE_KEY`;
+   - al final, el custom domain (en la zona de la cuenta que contiene el host; si el host ya es de otro Worker, se detiene): así el host nunca queda publicado antes de que Access lo proteja;
+   
+   y rellena en `wrangler.jsonc` los marcadores que queden (`account_id`, `database_id`, `ACCESS_TEAM_DOMAIN`). **Correrlo otra vez no duplica nada**: cada recurso se busca por nombre antes de crearlo. El token necesita permisos de D1, Workers Scripts, Workers Routes / custom domains, Zone read y Access: Apps and Policies Edit.
+4. **Sin token**, imprime esos pasos como pendientes. Se puede volver a correr después con el token: completa lo que falte.
+5. `git init -b master` si el directorio no es la raíz de un repo (generada dentro de otro repo, como el clon de app-kit, tiene el suyo), e instala (`npm install`, `cargo generate-lockfile`) para dejar los lockfiles listos para commitear.
+6. Siempre queda pendiente un paso: el secret `CLOUDFLARE_API_TOKEN` del repo en GitHub (`gh secret set CLOUDFLARE_API_TOKEN`), que usa el deploy de la CI.
+
+La app generada pasa sus checks tal cual (`cargo fmt`, clippy nativo y `wasm32-unknown-unknown` con `-D warnings`, `cargo test`, `npm run build`): el job `template` de la CI del kit lo comprueba en cada PR, contra el código del commit. Su `CLAUDE.md` dice cómo seguir.
+
 ## Usar el kit en una app
 
 ### Crates
@@ -39,7 +81,7 @@ En el `package.json` de la web, la URL del tarball del Release:
 
 La forma es fija: `https://github.com/duv0-x/app-kit/releases/download/v<X.Y.Z>/app-kit-<paquete>-<X.Y.Z>.tgz`, donde `<paquete>` es el nombre sin el scope (`@app-kit/ui` → `ui`). El `package-lock.json` guarda el `integrity` del tarball, así que `npm ci` falla si alguien reemplaza el archivo del Release.
 
-Se importan con su nombre de siempre: `import { … } from "@app-kit/ui"`. El CSS de `@app-kit/ui` se importa una vez, en el `main.tsx` de la web: `import "@app-kit/ui/styles.css"` (Vite resuelve los `@import` de Fontsource que trae). El `index.html` lleva el script del tema antes de pintar (`THEME_BOOT_SCRIPT`, ver `docs/design.md` § Temas).
+Se importan con su nombre de siempre: `import { … } from "@app-kit/ui"`. El CSS de `@app-kit/ui` se importa una vez, en el `main.tsx` de la web: `import "@app-kit/ui/styles.css"` (Vite resuelve los `@import` de Fontsource que trae). El `index.html` lleva el script del tema antes de pintar (`THEME_BOOT_SCRIPT`, ver `docs/design.md` § Temas): la plantilla lo inyecta desde `vite.config.ts` con `import { THEME_BOOT_SCRIPT } from "@app-kit/ui/theme"`, una entrada que solo carga los temas (no los componentes) y por eso funciona en Node.
 
 ### Subir de versión
 
@@ -359,6 +401,7 @@ No llames a `enablePush` después de otro `await` del handler (por ejemplo, tras
 ## Publicar una versión del kit
 
 1. En `master`, con la CI en verde, decide la versión (semver; en `0.x`, un cambio incompatible sube la menor).
+   Antes, en un PR, fija esa versión en la plantilla: las líneas `kit-*` de `template/worker/Cargo.toml` y las URLs `@app-kit/*` de `template/web/package.json` (`grep -rn 'v0\.1\.0\|0\.1\.0\.tgz' template/`). Así una app generada desde el tag depende de ese mismo tag.
 2. Crea y empuja el tag:
 
    ```bash

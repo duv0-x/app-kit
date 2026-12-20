@@ -1,0 +1,16 @@
+{
+  "name": "__APP_NAME__",
+  "private": true,
+  "workspaces": ["web"],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "build": "npm run build -w web",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

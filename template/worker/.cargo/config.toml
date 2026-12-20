@@ -1,0 +1,4 @@
+# ts-rs writes the TypeScript bindings here when `cargo test` runs (#[ts(export)]). They are
+# committed, and the CI fails if `cargo test` leaves them changed.
+[env]
+TS_RS_EXPORT_DIR = { value = "../web/src/api/types", relative = true }

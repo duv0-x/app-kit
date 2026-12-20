@@ -61,3 +61,56 @@ jobs:
       - run: npm test
       # Contraste WCAG AA de los tokens de los tres temas (docs/design.md § Contraste).
       - run: python3 docs/design/contrast.py
+
+  # The template end to end (spec §8.1): new-app generates an app against this commit's kit (crates
+  # by path, packages from `npm pack`) and the app's own checks run on it.
+  template:
+    runs-on: ubuntu-latest
+    env:
+      # The app's build goes to the workspace's target/, so rust-cache keeps it.
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: template
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: mkdir -p "$RUNNER_TEMP/kit" && npm pack --workspaces --pack-destination "$RUNNER_TEMP/kit"
+      - name: new-app demo
+        # No Cloudflare: the CI checks the generated code, not the account.
+        env:
+          CLOUDFLARE_API_TOKEN: ""
+        run: >-
+          bin/new-app demo --domain demo.example --emails a@x,b@y --dir "$RUNNER_TEMP/demo"
+          --kit-path "$GITHUB_WORKSPACE" --kit-tarballs "$RUNNER_TEMP/kit"
+      - working-directory: ${{ runner.temp }}/demo/worker
+        run: cargo fmt --check
+      - working-directory: ${{ runner.temp }}/demo/worker
+        run: cargo clippy --all-targets -- -D warnings
+      - working-directory: ${{ runner.temp }}/demo/worker
+        run: cargo clippy --target wasm32-unknown-unknown -- -D warnings
+      - working-directory: ${{ runner.temp }}/demo/worker
+        run: cargo test
+      - working-directory: ${{ runner.temp }}/demo
+        run: npm run build
+      - name: sw.js has no import (Safari registers it as a classic script)
+        working-directory: ${{ runner.temp }}/demo
+        run: test "$(grep -c import web/dist/sw.js)" = 0
+      - name: a second run changes nothing
+        working-directory: ${{ runner.temp }}/demo
+        env:
+          CLOUDFLARE_API_TOKEN: ""
+        run: |
+          rm -rf web/dist
+          snapshot() { find . \( -name node_modules -o -name .git \) -prune -o -type f -print0 | sort -z | xargs -0 sha256sum; }
+          snapshot > "$RUNNER_TEMP/before"
+          "$GITHUB_WORKSPACE/bin/new-app" demo --domain demo.example --emails a@x,b@y --dir . \
+            --kit-path "$GITHUB_WORKSPACE" --kit-tarballs "$RUNNER_TEMP/kit" --skip-install
+          snapshot > "$RUNNER_TEMP/after"
+          diff "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
