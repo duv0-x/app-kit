@@ -6,5 +6,22 @@ edition.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[dependencies]
+kit-api = { path = "../kit-api" }
+worker = "0.9.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ts-rs = "12.0.1"
+base64 = "0.22"
+sha2 = { version = "0.10", features = ["oid"] }
+# No default features: they pull `getrandom`, which does not build for wasm32-unknown-unknown.
+# Verifying a signature needs no randomness.
+rsa = { version = "0.9", default-features = false, features = ["u64_digit"] }
+
+[dev-dependencies]
+# Test keys: key generation needs randomness, only on the host.
+rand = "0.8"
+rsa = "0.9"
+
 [lints]
 workspace = true

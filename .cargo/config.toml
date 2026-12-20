@@ -1,0 +1,5 @@
+# ts-rs writes the TypeScript bindings under packages/ when `cargo test` runs (#[ts(export)]);
+# each type names its package with `export_to` (e.g. "api/src/types/"). They are committed and
+# the CI fails if `cargo test` leaves them changed.
+[env]
+TS_RS_EXPORT_DIR = { value = "packages", relative = true }
